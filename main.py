@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 
 from fastapi import FastAPI, HTTPException, Depends
@@ -32,8 +32,8 @@ class ProductBase(SQLModel):
 
 class Product(ProductBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class ProductCreate(ProductBase):
@@ -60,7 +60,7 @@ class PriceHistory(SQLModel, table=True):
     old_price: float
     new_price: float
     reason: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class PriceHistoryRead(SQLModel):
@@ -114,8 +114,6 @@ def product_to_read(product: Product) -> ProductRead:
 
 
 # ---------- Endpoints de productos ----------
-<<<<<<< HEAD
-=======
 @app.get("/products/search", response_model=List[ProductRead], tags=["Productos"])
 def search_products(name: Optional[str] = None, session: Session = Depends(get_session)):
     q = select(Product)
@@ -124,7 +122,6 @@ def search_products(name: Optional[str] = None, session: Session = Depends(get_s
         q = q.where(Product.name.ilike(like))
     products = session.exec(q).all()
     return [product_to_read(p) for p in products]
->>>>>>> 47e6039 (feat(api): search por nombre + dry_run en /products/increase)
 
 @app.post("/products", response_model=ProductRead, tags=["Productos"])
 def create_product(
@@ -179,7 +176,7 @@ def update_product(
     for key, value in update_data.items():
         setattr(product, key, value)
 
-    product.updated_at = datetime.utcnow()
+    product.updated_at = datetime.now(timezone.utc)
     session.add(product)
 
     # si cambió el precio, guardar historial
@@ -220,10 +217,7 @@ def delete_product(
 )
 def bulk_increase(
     payload: BulkIncreaseRequest,
-<<<<<<< HEAD
-=======
     dry_run: bool = False,                 # <-- agregado
->>>>>>> 47e6039 (feat(api): search por nombre + dry_run en /products/increase)
     session: Session = Depends(get_session),
 ):
     query = select(Product)
@@ -237,8 +231,6 @@ def bulk_increase(
     factor = 1 + payload.percentage / 100.0
     updated_count = 0
 
-<<<<<<< HEAD
-=======
     if dry_run:
         # no toca la base; solo reporta cuántos y ejemplo de cambios
         sample = []
@@ -253,13 +245,12 @@ def bulk_increase(
         }
 
     # Aplicación real
->>>>>>> 47e6039 (feat(api): search por nombre + dry_run en /products/increase)
     for product in products:
         old_price = product.price
         new_price = round(old_price * factor, 2)
 
         product.price = new_price
-        product.updated_at = datetime.utcnow()
+        product.updated_at = datetime.now(timezone.utc)
         session.add(product)
 
         history = PriceHistory(
